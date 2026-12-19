@@ -3,9 +3,10 @@
 // Needs js/bg-system-data.js and js/bg-engine.js first.
 (() => {
 'use strict';
-// the studio's sliders, fixed at their defaults
+// the studio's sliders, fixed at their defaults (checkboxes such as 잠금화면 count as ticked)
 const CTRL = { posY: .5, textBlur: 1.6, faint: .35, rateMul: 1, speed: 1, bgBlur: 0 };
-const $ = id => ({ value: CTRL[id] });
+const $ = id => ({ value: CTRL[id], checked: true });
+const PAIR = { on: false };   // the studio's exhibition pair view; never on here
 
 // ---------- the four brand backgrounds ----------
 // The original 1179×2556 sheets; opened from file:// (where WebGL can't read local images) the fitted
@@ -33,6 +34,61 @@ function loadToneBgs(done) {
   }
 }
 
+// ---------- 배경화면 + 톤 (tear와 같은 구성) ----------
+// 뒤에 화면(배경화면)을 깔고 블러, 그 위에 톤 그라데이션을 반투명하게 얹은 한 장을 배경으로 씀.
+// 웹(build-appear-web.py)에서는 배경화면이 없어 흰 바탕 + 톤으로 그려짐.
+const WALL_SRC = 'assets/wall/lock-photo.png';   // 잠금화면 배경 사진 (tear 화면 속 사진에서 잘라 옴)
+let wallImg = null;
+const comp = {};
+const ctlNum = (id, def) => { const v = $(id) && $(id).value; return v == null || v === '' ? def : +v; };
+const APP_SRC = 'assets/wall/tear-screen.png';    // tear 폰: 기록하던 앱 화면
+let appImg = null;
+function composite(key, kind = 'lock') {
+  const tone = toneSrc[key];
+  if (!tone) return null;
+  const a = ctlNum('toneA', .72), bl = ctlNum('wallBlur', 2), img = kind === 'app' ? appImg : wallImg, ck = key + '|' + kind;
+  const id = [a, bl, img ? img.src : '', $('lockUI') ? $('lockUI').checked : 1].join('|');
+  if (comp[ck] && comp[ck].id === id) return comp[ck].c;
+  const c = document.createElement('canvas'); c.width = 1179; c.height = 2556;
+  const g = c.getContext('2d');
+  if (img) {
+    const b = bl * c.width / 100, m = b * 3;                      // draw a little larger so the blur has no pale edge
+    g.filter = `blur(${b}px)`; g.drawImage(img, -m, -m, c.width + 2 * m, c.height + 2 * m); g.filter = 'none';
+  } else { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+  g.globalAlpha = a; g.drawImage(tone, 0, 0, c.width, c.height); g.globalAlpha = 1;
+  if (kind === 'lock' && img && (!$('lockUI') || $('lockUI').checked)) drawLock(g, c.width, c.height);
+  comp[ck] = { id, c };
+  return c;
+}
+
+// 잠금화면: 상태 막대, 날짜, 큰 시계, 손전등·카메라 버튼, 홈 막대 (1179 × 2556, 3x 기준)
+function drawLock(g, W, H) {
+  const ui = 'system-ui, -apple-system, "SF Pro Display", "Helvetica Neue", Pretendard, sans-serif';
+  g.save();
+  g.fillStyle = 'rgba(255,255,255,.96)'; g.shadowColor = 'rgba(40,50,80,.16)'; g.shadowBlur = 18;
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = `600 54px ${ui}`; g.fillText('12월 9일 수요일', W / 2, 330);
+  g.font = `700 300px ${ui}`; if ('letterSpacing' in g) g.letterSpacing = '-6px'; g.fillText('9:41', W / 2, 610); if ('letterSpacing' in g) g.letterSpacing = '0px';
+  // status bar (right): signal, wi-fi, battery
+  g.shadowBlur = 8;
+  const y = 92, x = W - 96;
+  g.fillRect(x - 190, y - 6, 12, 18); g.fillRect(x - 172, y - 14, 12, 26); g.fillRect(x - 154, y - 22, 12, 34); g.fillRect(x - 136, y - 30, 12, 42);
+  g.lineWidth = 8; g.strokeStyle = 'rgba(255,255,255,.96)'; g.lineCap = 'round';
+  for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x - 80, y + 14, 12 + k * 14, -Math.PI * .75, -Math.PI * .25); g.stroke(); }
+  g.lineWidth = 4; g.beginPath(); g.roundRect(x - 40, y - 26, 74, 38, 11); g.stroke(); g.fillRect(x - 34, y - 20, 50, 26); g.fillRect(x + 38, y - 12, 6, 12);
+  // bottom: flashlight + camera, home indicator
+  g.shadowBlur = 0;
+  [[150, 'torch'], [W - 150, 'cam']].forEach(([cx, kind]) => {
+    const cy = H - 250;
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.arc(cx, cy, 75, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.95)';
+    if (kind === 'torch') { g.beginPath(); g.roundRect(cx - 14, cy - 10, 28, 50, 6); g.fill(); g.beginPath(); g.moveTo(cx - 24, cy - 36); g.lineTo(cx + 24, cy - 36); g.lineTo(cx + 16, cy - 8); g.lineTo(cx - 16, cy - 8); g.fill(); }
+    else { g.beginPath(); g.roundRect(cx - 40, cy - 24, 80, 56, 12); g.fill(); g.fillRect(cx - 14, cy - 34, 28, 12); g.fillStyle = 'rgba(120,130,150,.55)'; g.beginPath(); g.arc(cx, cy + 4, 16, 0, 7); g.fill(); }
+  });
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(W / 2 - 210, H - 42, 420, 15, 8); g.fill();
+  g.restore();
+}
+
 // ---------- shaders (same curl model as pageturn-tool, plus scale / lift / clip for entrances) ----------
 const VS = `#version 300 es
 in vec2 aPos; void main(){ gl_Position = vec4(aPos, 0., 1.); }`;
@@ -42,6 +98,7 @@ precision highp float;
 uniform sampler2D uBg;
 uniform vec2 uRes, uStage; uniform float uScale, uBlur;
 uniform vec4 uSlit; // x, y0, y1, strength
+uniform float uWash; // 1 = a blank white page (the note being written), 0 = the tone's background
 out vec4 o;
 vec3 bg(vec2 uv){
   if (uBlur < .5) return texture(uBg, uv).rgb;
@@ -55,7 +112,7 @@ vec3 bg(vec2 uv){
 void main(){
   vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uScale;
   // the tone's background sheet (or a dropped screenshot)
-  vec3 col = bg(fc / uStage);
+  vec3 col = mix(bg(fc / uStage), vec3(1.), uWash);
   if (uSlit.w > 0.) {
     float inY = smoothstep(uSlit.y - 6., uSlit.y + 6., fc.y) * smoothstep(uSlit.z + 6., uSlit.z - 6., fc.y);
     float d = fc.x - uSlit.x;
@@ -72,12 +129,14 @@ uniform sampler2D uStrip;
 uniform vec2 uRes, uDir, uOff, uScl;
 uniform float uScale, uSMin, uP, uR, uRot, uShadow, uBorderW, uBackA, uLift, uAlpha, uTextBlur, uFaint, uReveal, uSoft;
 uniform sampler2D uOrder;
+uniform sampler2D uBgTex; uniform vec2 uStage; uniform float uWashS, uPaperA; // what lies behind, for the frosted paper
 uniform vec4 uRect, uBorder;
 uniform vec3 uBack, uClip;
 out vec4 o;
 const float PI = 3.14159265;
 
-bool inR(vec2 x){ return x.x >= uRect.x && x.y >= uRect.y && x.x <= uRect.x + uRect.z && x.y <= uRect.y + uRect.w; }
+uniform vec4 uVis; // the part of the paper that exists (the whole strip, or only the words in the writing scene)
+bool inR(vec2 x){ return x.x >= uVis.x && x.y >= uVis.y && x.x <= uVis.x + uVis.z && x.y <= uVis.y + uVis.w; }
 
 // A second, independent fold can come in from the other end (uFold2). Each fold's flap is only real paper
 // where the other fold hasn't taken it away.
@@ -137,6 +196,15 @@ vec4 content(vec2 uv, float f){
   }
   return acc / ws;
 }
+// the screen right behind the paper, heavily blurred (like a frosted sheet over it)
+vec3 behind(vec2 fc){
+  vec2 uv = fc / uStage; vec3 acc = vec3(0.); float ws = 0.;
+  for (int i = 0; i < 8; i++) {
+    float r = sqrt((float(i) + .5) / 8.), a = float(i) * 2.399963, w = exp(-r * r * 2.);
+    acc += textureLod(uBgTex, uv + vec2(cos(a), sin(a)) * r * 40. / uStage, 5.).rgb * w; ws += w;
+  }
+  return mix(acc / ws, vec3(1.), uWashS);
+}
 bool clipped(vec2 fc){ return dot(uClip.xy, uClip.xy) > 0. && dot(fc, uClip.xy) > uClip.z; }
 
 vec4 shade(vec2 fc, float sh, float shL){
@@ -144,13 +212,13 @@ vec4 shade(vec2 fc, float sh, float shL){
   vec2 X; float th;
   int k = hitAt(toPaper(fc), X, th);
   if (k == 0) return vec4(0., 0., 0., min(.6, (sh + shL) * uShadow));
-  float e = min(min(X.x - uRect.x, uRect.x + uRect.z - X.x), min(X.y - uRect.y, uRect.y + uRect.w - X.y));
+  float e = min(min(X.x - uVis.x, uVis.x + uVis.z - X.x), min(X.y - uVis.y, uVis.y + uVis.w - X.y));
   vec3 col; float a = 1.;
   if (k >= 3) {
     vec2 uv = (X - uRect.xy) / uRect.zw;
     float f = focusAt(uv);
     vec4 tx = content(uv, f);
-    col = mix(tx.rgb, vec3(1.), uFaint * (1. - f)); a = tx.a;
+    col = mix(tx.rgb, vec3(1.), uFaint * (1. - f)) * mix(behind(fc), vec3(1.), uPaperA); a = tx.a;
     if (e < uBorderW) { col = mix(col, uBorder.rgb, uBorder.a); a = max(a, uBorder.a); }
     if (k == 3) col *= mix(.94, 1., cos(th)); // just enough to read the bend, no grey band
     else col *= 1. - sh * uShadow;
@@ -353,6 +421,7 @@ const CHARACTERS = [
     border: '#E79A7B', back: '#E6EDAE',
     side: 'left', angle: -35, curl: .02, fold: 1.3, tail: 1.65,
     fold2: { side: 'right', angle: -55, curl: .02, fold: 1.0, tail: 1.8 },
+    lineGap: .06, // tilted and folded, its lines need more room so they don't cross
     order: 'shuffle', rate: 14, revealAt: .55, enterDur: 1.25, hold: 1.5, exitDur: .95,
     pose(t, { R, g, g2, S, exitAt }) {
       const land = .62;
@@ -431,6 +500,15 @@ const STUDIES = [
 const HOLD = 1.2;   // library: pause at rest before looping
 const REST = .8;    // characters: empty screen after leaving, before the next loop
 let frozen = null;  // a time to hold every card at while scrubbing
+// Exhibition loop: write → becomes a strip → torn away → empty → the tone's own entrance. Every card shares one
+// timeline so the four phones stay in step and only the entrance differs.
+const LOOP = { on: false, appearOnly: true, lead: 1.2, blank: .5, typeDur: 2.2, afterType: .6, washDur: 1.2, tearDur: 1.05, empty: 1.1, tail: 1.2, len: 0 };
+LOOP.typeAt = LOOP.blank;
+LOOP.washAt = LOOP.typeAt + LOOP.typeDur + LOOP.afterType;
+LOOP.tearAt = LOOP.washAt + LOOP.washDur + .25;
+LOOP.pre = LOOP.tearAt + LOOP.tearDur + LOOP.empty; // when every tone's entrance starts
+// appear 폰: 기록·떼어감 없이 잠금화면에서 잠깐 쉬었다가 바로 등장 (기록·떼어감은 tear 폰의 몫)
+if (LOOP.appearOnly) LOOP.pre = LOOP.lead;
 
 // ---------- shared content ----------
 const DEFAULT_STAGE = { w: 1179, h: 2556 };
@@ -457,6 +535,7 @@ function seededOrder(n, seedText) {
 // Renders the strip and its reading-order map. *word* in the text is said a beat after the rest.
 // order 'speak' reads left to right with pauses; 'shuffle' lights characters up in a scrambled order.
 // tail: blank paper added on the folding end (side 'left' | 'right') so a resting fold never hides words
+const PAPER_A = .72; // how much white the paper adds over the blurred screen behind it
 const STRIP_FONT = 'Pretendard, "Apple SD Gothic Neo", sans-serif';
 // anchor 'right': the strip runs off the screen's right edge, its blank right tail hidden past it
 function makeStrip(text, order, tailL = 0, tailR = 0, anchor = null) {
@@ -465,10 +544,10 @@ function makeStrip(text, order, tailL = 0, tailR = 0, anchor = null) {
     for (const ch of l) { if (ch === '*') { emph = !emph; continue; } out.push({ ch, emph }); }
     return out;
   });
-  const fs = Math.round(stage.w * .038);
+  const fs = Math.round(stage.w * .032);
   const font = `400 ${fs}px ${STRIP_FONT}`;
   const m = document.createElement('canvas').getContext('2d'); m.font = font;
-  const padX = fs * .45, padY = fs * .38, lh = fs * 1.42;
+  const padX = fs * .36, padY = fs * .22, lh = fs * 1.3; // a thin strip, like the torn-off line
   const lineStr = l => l.map(c => c.ch).join('');
   const w = Math.ceil(Math.max(...lines.map(l => m.measureText(lineStr(l)).width), fs * 2) + padX * 2);
   const h = Math.ceil(lines.length * lh + padY * 2);
@@ -517,6 +596,19 @@ function makeStrip(text, order, tailL = 0, tailR = 0, anchor = null) {
     gr.addColorStop(0, grey(cl.u0)); gr.addColorStop(1, grey(cl.u1));
     ox.fillStyle = gr; ox.fillRect(x0, y0, x1 - x0 + 1, y1 - y0);
   }
+  // typing order for the loop's writing scene: plain left to right, a short pause at each new line
+  let tUnits = 0, tLine = 0;
+  for (const c of cells) {
+    if (c.line !== tLine) { tUnits += 1.5; tLine = c.line; }
+    c.t0 = tUnits; tUnits += c.ch === ' ' ? .6 : 1; c.t1 = tUnits;
+  }
+  const typeCanvas = document.createElement('canvas'); typeCanvas.width = w; typeCanvas.height = h;
+  const tx = typeCanvas.getContext('2d');
+  for (const cl of cells) {
+    const y0 = cl.line === 0 ? 0 : padY + lh * cl.line, y1 = cl.line === lines.length - 1 ? h : padY + lh * (cl.line + 1);
+    const x0 = cl.first ? 0 : cl.x0, x1 = cl.last ? w : cl.x1, gv = Math.round(cl.t0 / tUnits * 255);
+    tx.fillStyle = `rgb(${gv},${gv},${gv})`; tx.fillRect(x0, y0, x1 - x0 + 1, y1 - y0); // one step per character, like keystrokes
+  }
   // the words stay centred; the blank tail reaches past them on the folding end
   const left = Math.round(tailL * h), tw = left + Math.round(tailR * h);
   const widen = (src, fill) => {
@@ -526,8 +618,8 @@ function makeStrip(text, order, tailL = 0, tailR = 0, anchor = null) {
     return c;
   };
   const x0 = anchor === 'right' ? stage.w - (w + tw) + Math.round(tailR * h) : Math.round((stage.w - w) / 2) - left;
-  const rect = { x: x0, y: Math.round(stage.h * +$('posY').value - h / 2), w: w + tw, h };
-  return { canvas: widen(canvas, '#fff'), orderCanvas: widen(orderCanvas, '#000'), units, rect, };
+  const rect = { x: x0, y: Math.round(stage.h * +$('posY').value - h / 2), w: w + tw, h, textX: x0 + left, textW: w };
+  return { canvas: widen(canvas, '#fff'), orderCanvas: widen(orderCanvas, '#000'), typeCanvas: widen(typeCanvas, '#000'), typeUnits: Math.max(1, tUnits), units, rect };
 }
 
 // ---------- one card = one WebGL context ----------
@@ -538,7 +630,7 @@ class Card {
     el.innerHTML = this.markup(def, kind);
     if (kind === 'char') {
       this.textEl = el.querySelector('textarea');
-      this.textEl.oninput = () => { this.buildStrip(); this.upload(); this.restart(); };
+      this.textEl.oninput = () => { this.buildStrip(); this.upload(); if (LOOP.on) syncLoop(); else this.restart(); };
     }
     host.appendChild(el);
     this.el = el; this.phone = el.querySelector('.phone'); this.canvas = el.querySelector('canvas');
@@ -571,7 +663,7 @@ class Card {
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    this.texBg = this.makeTex(); this.texStrip = this.makeTex(); this.texOrder = this.makeTex();
+    this.texBg = this.makeTex(); this.texBgApp = this.makeTex(); this.useApp = false; this.texSets = []; // one set of strip textures per line
     this.t0 = performance.now(); this.tapExit = null;
     this.exporting = false;
     this.buildStrip(); this.upload(); this.layout();
@@ -595,28 +687,40 @@ class Card {
     return t;
   }
   // a dropped screenshot wins over the tone's own background
-  bgSource() { return bgImg ? bgCanvas : toneSrc[this.def.bg || 'dejavu'] || bgCanvas; }
+  bgSource() { return composite(this.def.bg || 'dejavu') || bgCanvas; }
   text() { return this.kind === 'char' ? this.textEl.value : $('libText').value; }
   buildStrip() {
     const d = this.def, t = { left: 0, right: 0 };
     t[d.side || 'left'] += d.tail || 0;
     if (d.fold2) t[d.fold2.side] += d.fold2.tail || 0;
     if (d.anchor === 'right') t.right += d.bleed || 0;
-    this.strip = makeStrip(this.text(), d.order || 'speak', t.left, t.right, d.anchor);
+    // one strip per written line, like the tear: each line is torn off and comes back as its own strip
+    const lines = this.text().split('\n').filter(l => l.replace(/\*/g, '').trim());
+    this.strips = (lines.length ? lines : ['']).map(l => makeStrip(l, d.order || 'speak', t.left, t.right, d.anchor));
+    const gap = Math.round(stage.w * (d.lineGap ?? .012)), tot = this.strips.reduce((a, st) => a + st.rect.h, 0) + gap * (this.strips.length - 1);
+    let y = stage.h * +$('posY').value - tot / 2;
+    for (const st of this.strips) { st.rect.y = Math.round(y); y += st.rect.h + gap; }
   }
   upload() {
     const gl = this.gl;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.bindTexture(gl.TEXTURE_2D, this.texBg);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.bgSource());
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.bindTexture(gl.TEXTURE_2D, this.texStrip);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.strip.canvas);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.bindTexture(gl.TEXTURE_2D, this.texOrder);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.strip.orderCanvas);
+    for (const [tx, src] of [[this.texBg, this.bgSource()], [this.texBgApp, composite(this.def.bg || 'dejavu', 'app') || this.bgSource()]]) {
+      gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    }
+    this.strips.forEach((st, i) => {
+      const ts = st.tex = this.texSets[i] || (this.texSets[i] = { s: this.makeTex(), o: this.makeTex(), t: this.makeTex() });
+      gl.bindTexture(gl.TEXTURE_2D, ts.s);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, st.canvas);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.bindTexture(gl.TEXTURE_2D, ts.o);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, st.orderCanvas);
+      gl.bindTexture(gl.TEXTURE_2D, ts.t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, st.typeCanvas);
+    });
   }
   layout() {
     if (this.exporting) return;
@@ -631,10 +735,11 @@ class Card {
   tap() {
     if (this.kind !== 'char') return this.restart();
     const t = this.now();
+    if (LOOP.on) return; // the exhibition loop runs untouched
     if (t < this.timing().exitAt) this.tapExit = t; else this.restart();
   }
-  geom(side, angle, f = this.def) {
-    const R = this.strip.rect, a = deg(angle);
+  geom(side, angle, f = this.def, R = this.strips[0].rect) {
+    const a = deg(angle);
     let dir = [Math.cos(a), -Math.sin(a)];
     if (side === 'right') dir = [-dir[0], -dir[1]];
     const cs = [[R.x, R.y], [R.x + R.w, R.y], [R.x, R.y + R.h], [R.x + R.w, R.y + R.h]].map(c => c[0] * dir[0] + c[1] * dir[1]);
@@ -644,58 +749,127 @@ class Card {
     // fold: how far the resting fold reaches in, in strip heights
     return { dir, sMin, span: Math.max(...cs) - sMin, R: fr, rest: (f.fold || 0) * R.h };
   }
+  // per line: when it enters (delay) and when its words come into focus. Lines enter a beat apart; a tone that
+  // speaks reads them one after another, the others bring all lines into focus together.
+  sched() {
+    const d = this.def, rate = (d.rate || 11) * +$('rateMul').value, stg = d.stagger ?? .24;
+    let at = d.revealAt || 0;
+    return this.strips.map((st, i) => {
+      const delay = i * stg, revealDur = d.revealDur ?? st.units / rate;
+      const start = d.order === 'speak' ? at : delay + (d.revealAt || 0);
+      at += revealDur + .35;
+      return { delay, revealAt: start - delay, revealDur, end: start + revealDur };
+    });
+  }
   timing() {
-    const d = this.def;
-    const rate = (d.rate || 11) * +$('rateMul').value;
-    const revealDur = d.revealDur ?? this.strip.units / rate;
-    const revealAt = d.revealAt || 0;
-    if (this.kind !== 'char') return { revealAt, revealDur, exitAt: Infinity, total: Math.max(d.dur, revealAt + revealDur) + HOLD };
-    const auto = Math.max(d.enterDur, revealAt + revealDur) + d.hold;
-    const exitAt = this.tapExit ?? auto;
-    return { revealAt, revealDur, exitAt, total: exitAt + d.exitDur + REST };
+    const d = this.def, sc = this.sched(), stag = sc[sc.length - 1].delay;
+    const revealEnd = Math.max(...sc.map(x => x.end));
+    if (this.kind !== 'char') return { sc, stag, exitAt: Infinity, total: Math.max(d.dur + stag, revealEnd) + HOLD };
+    const auto = Math.max(d.enterDur + stag, revealEnd) + d.hold;
+    const exitAt = this.tapExit != null ? this.tapExit + stag : auto; // the first line reacts at once
+    if (LOOP.on) return { sc, stag, exitAt: auto, appearLen: auto + d.exitDur, total: LOOP.len };
+    return { sc, stag, exitAt, appearLen: auto + d.exitDur, total: exitAt + d.exitDur + REST };
   }
   render(t, gt = t) {
+    let wash = 0;
+    if (LOOP.on && this.kind === 'char') {
+      if (!LOOP.appearOnly) {
+        if (t < LOOP.pre) return this.renderWrite(t);
+        wash = inOutCubic((t - (LOOP.len - LOOP.tail + .4)) / (LOOP.tail - .4)); // fade back to the blank page so the loop joins
+      }
+      t -= LOOP.pre;
+    }
     const gl = this.gl, d = this.def, W = this.canvas.width, H = this.canvas.height, scale = W / stage.w;
-    const R = this.strip.rect, g = this.geom(d.side || 'left', d.angle ?? 18), tm = this.timing();
-    const g2 = d.fold2 ? this.geom(d.fold2.side, d.fold2.angle, d.fold2) : null;
-    const pose = this.kind === 'char'
-      ? d.pose(Math.max(0, t), { R, g, g2, S: stage, exitAt: tm.exitAt })
-      : d.pose(Math.max(0, t), R, g, stage);
-    const s = { ...BASE, ...pose };
+    const tm = this.timing(), exitAt = tm.exitAt - tm.stag; // in each line's own time
+    const poseAt = (lt, st, g, g2) => ({ ...BASE, ...(this.kind === 'char'
+      ? d.pose(Math.max(0, lt), { R: st.rect, g, g2, S: stage, exitAt })
+      : d.pose(Math.max(0, lt), st.rect, g, stage)) });
+    const items = this.strips.map((st, i) => {
+      const g = this.geom(d.side || 'left', d.angle ?? 18, d, st.rect);
+      const g2 = d.fold2 ? this.geom(d.fold2.side, d.fold2.angle, d.fold2, st.rect) : null;
+      const lt = t - tm.sc[i].delay;
+      return { st, g, g2, lt, sc: tm.sc[i], s: poseAt(lt, st, g, g2) };
+    });
+    // one slit in the screen edge, tall enough for every line coming through it
+    const sl = items.filter(it => it.lt >= 0 && it.s.slit[3] > 0);
+    const slit = sl.length ? [sl[0].s.slit[0], Math.min(...sl.map(it => it.s.slit[1])), Math.max(...sl.map(it => it.s.slit[2])), Math.max(...sl.map(it => it.s.slit[3]))] : [0, 0, 0, 0];
 
     gl.disable(gl.BLEND);
     gl.useProgram(this.pbg.p);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texBg);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.useApp ? this.texBgApp : this.texBg);
     let u = this.pbg.u;
     gl.uniform1i(u.uBg, 0);
     gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uStage, stage.w, stage.h);
     gl.uniform1f(u.uScale, scale);
     gl.uniform1f(u.uBlur, +$('bgBlur').value * stage.w / 100);
-    gl.uniform4f(u.uSlit, ...s.slit);
+    gl.uniform4f(u.uSlit, ...slit);
+    gl.uniform1f(u.uWash, wash); this.wash = wash;
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const reveal = clamp01((t - tm.revealAt) / tm.revealDur);
-    // déjà vu: the same strip a beat behind, visible only while it moves
-    if (d.echo && t > 0) {
-      const lt = Math.max(0, t - d.echo.lag);
-      const e = { ...BASE, ...d.pose(lt, { R, g, g2, S: stage, exitAt: tm.exitAt }) };
-      const moved = Math.hypot(e.off[0] - s.off[0], e.off[1] - s.off[1]) + Math.abs(e.p - s.p) + Math.abs(e.rot - s.rot) * R.w;
-      const w = clamp01(moved / (R.h * .6));
-      if (w > .01) this.drawStrip(e, R, g, g2, clamp01((lt - tm.revealAt) / tm.revealDur) * e.revealMul, d.echo.alpha * w, 0);
+    for (const { st, g, g2, lt, sc, s } of items) {
+      if (lt < 0) continue;
+      // déjà vu: the same strip a beat behind, visible only while it moves
+      if (d.echo) {
+        const et = Math.max(0, lt - d.echo.lag), e = poseAt(et, st, g, g2), R = st.rect;
+        const moved = Math.hypot(e.off[0] - s.off[0], e.off[1] - s.off[1]) + Math.abs(e.p - s.p) + Math.abs(e.rot - s.rot) * R.w;
+        const w = clamp01(moved / (R.h * .6));
+        if (w > .01) this.drawStrip(e, st, g, g2, clamp01((et - sc.revealAt) / sc.revealDur) * e.revealMul, d.echo.alpha * w, 0);
+      }
+      this.drawStrip(s, st, g, g2, clamp01((lt - sc.revealAt) / sc.revealDur) * s.revealMul, 1, .22);
     }
-    this.drawStrip(s, R, g, g2, reveal * s.revealMul, 1, .22);
   }
-  drawStrip(s, R, g, g2, reveal, alphaMul, shadow) {
-    const gl = this.gl, d = this.def, W = this.canvas.width, H = this.canvas.height, scale = W / stage.w;
+  // Loop, first part: the line is typed on a blank page, the page washes into the tone's background while the words
+  // gather into a strip, and the strip is torn off and flies away — the same for every tone.
+  renderWrite(t) {
+    const gl = this.gl, W = this.canvas.width, H = this.canvas.height, scale = W / stage.w, L = LOOP;
+    const wash = 1 - inOutCubic((t - L.washAt) / L.washDur);
+    const form = inOutCubic((t - L.washAt - .25) / .7);          // each line takes shape as its own strip
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.pbg.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.useApp ? this.texBgApp : this.texBg);
+    const u = this.pbg.u;
+    gl.uniform1i(u.uBg, 0);
+    gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uStage, stage.w, stage.h);
+    gl.uniform1f(u.uScale, scale);
+    gl.uniform1f(u.uBlur, +$('bgBlur').value * stage.w / 100);
+    gl.uniform4f(u.uSlit, 0, 0, 0, 0);
+    gl.uniform1f(u.uWash, wash); this.wash = wash;
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    // typed line after line, a short pause at each new line
+    const LP = 1.5, allUnits = this.strips.reduce((a, st) => a + st.typeUnits, 0) + LP * (this.strips.length - 1);
+    const typed = clamp01((t - L.typeAt) / L.typeDur) * allUnits;
+    let before = 0;
+    this.strips.forEach((st, i) => {
+      const R = st.rect, g = this.geom('left', 10, { curl: .5 }, R);
+      // measure the peel from the words' own left edge, not from a folding tail that isn't shown here
+      const dx = R.textX - R.x; g.sMin += dx * g.dir[0]; g.span -= (R.w - R.textW) * Math.abs(g.dir[0]);
+      const s = { ...BASE, vis: [R.textX, R.y, R.textW, R.h], borderA: form, lift: 6 * form, faint: 1, textBlur: 0, orderTex: st.tex.t, soft: .6 / st.typeUnits };
+      const te = t - L.tearAt - i * .16;                              // torn off one after another
+      if (te > 0) {
+        const full = g.span + Math.PI * g.R, k = inCubic(te / L.tearDur);
+        s.p = full * .55 * outCubic(te / .45);                          // peeled up from its left end...
+        s.off = [k * (stage.w - R.x + R.w * .3), -k * R.h * 2.2];       // ...and pulled off to the right
+        s.rot = deg(-7) * k;
+        s.lift += 18 * outCubic(te / .3);
+        s.alpha = 1 - clamp01((te - L.tearDur + .25) / .25);
+      }
+      this.drawStrip(s, st, g, null, clamp01((typed - before) / st.typeUnits), 1, .22 * form);
+      before += st.typeUnits + LP;
+    });
+  }
+  drawStrip(s, st, g, g2, reveal, alphaMul, shadow) {
+    const gl = this.gl, d = this.def, W = this.canvas.width, H = this.canvas.height, scale = W / stage.w, R = st.rect;
     let u;
     gl.useProgram(this.pst.p);
-    gl.bindTexture(gl.TEXTURE_2D, this.texStrip);
+    gl.bindTexture(gl.TEXTURE_2D, st.tex.s);
     u = this.pst.u;
     gl.uniform1i(u.uStrip, 0);
     gl.uniform2f(u.uRes, W, H);
     gl.uniform1f(u.uScale, scale);
     gl.uniform4f(u.uRect, R.x, R.y, R.w, R.h);
+    gl.uniform4f(u.uVis, ...(s.vis || [R.x, R.y, R.w, R.h]));
     gl.uniform2f(u.uDir, ...g.dir);
     gl.uniform1f(u.uSMin, g.sMin);
     gl.uniform1f(u.uP, s.p);
@@ -709,22 +883,24 @@ class Card {
     gl.uniform3f(u.uClip, ...s.clip);
     gl.uniform1f(u.uAlpha, s.alpha * alphaMul);
     // hazy → specific, starting together with the entrance
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.texOrder); gl.uniform1i(u.uOrder, 1);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, s.orderTex || st.tex.o); gl.uniform1i(u.uOrder, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.useApp ? this.texBgApp : this.texBg); gl.uniform1i(u.uBgTex, 2);
+    gl.uniform2f(u.uStage, stage.w, stage.h); gl.uniform1f(u.uWashS, this.wash || 0); gl.uniform1f(u.uPaperA, PAPER_A);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uReveal, reveal);
     // 'whole' focuses the strip all at once; otherwise about two and a half characters blend at the front
-    gl.uniform1f(u.uSoft, d.order === 'whole' ? 1 : Math.min(.6, 2.5 / this.strip.units));
-    gl.uniform1f(u.uTextBlur, +$('textBlur').value * stage.w / 100);
-    gl.uniform1f(u.uFaint, +$('faint').value);
+    gl.uniform1f(u.uSoft, s.soft ?? (d.order === 'whole' ? 1 : Math.min(.6, 2.5 / st.units)));
+    gl.uniform1f(u.uTextBlur, (s.textBlur ?? +$('textBlur').value) * stage.w / 100);
+    gl.uniform1f(u.uFaint, s.faint ?? +$('faint').value);
     gl.uniform1f(u.uShadow, shadow);
     gl.uniform1f(u.uBackA, .92);
     gl.uniform3f(u.uBack, ...hexRgb(d.back || '#EEF3FA'));
-    gl.uniform4f(u.uBorder, ...hexRgb(d.border || '#5B8FE6'), 1);
+    gl.uniform4f(u.uBorder, ...hexRgb(d.border || '#5B8FE6'), s.borderA ?? 1);
     gl.uniform1f(u.uBorderW, 2 * stage.w / 1000);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   tick(now, loop) {
-    if (this.exporting) return;
+    if (this.exporting || PAIR.on) return;
     const gt = now / 1000; // the gradient keeps flowing across loops
     if (frozen !== null) { this.render(frozen, gt); return; }
     let t = this.now();
@@ -732,7 +908,7 @@ class Card {
     if (loop && t > total) { this.restart(); t = 0; }
     this.render(Math.min(t, total), gt);
   }
-  async exportMp4(btn) {
+  async exportMp4(btn, save) {
     if (this.exporting || typeof VideoEncoder === 'undefined') { this.prog.textContent = 'Chrome에서 열어 주세요'; return; }
     const sc = +$('exScale').value, fps = 30;
     const W = Math.round(stage.w * sc / 2) * 2, H = Math.round(stage.h * sc / 2) * 2;
@@ -742,8 +918,9 @@ class Card {
       try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch {}
     }
     if (!cfg) { this.prog.textContent = '인코더 없음'; return; }
-    this.exporting = true; btn.disabled = true;
+    this.exporting = true;
     const tapped = this.tapExit; this.tapExit = null; // export the untouched timeline
+    if (btn) btn.disabled = true;
     try {
       this.setSize(W, H);
       const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
@@ -760,16 +937,20 @@ class Card {
       }
       await enc.flush(); if (err) throw err;
       muxer.finalize();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([muxer.target.buffer], { type: 'video/mp4' }));
-      a.download = `psst_${this.def.key}_${W}x${H}.mp4`; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+      const name = `psst_${LOOP.on ? 'loop_' : ''}${this.def.key}_${W}x${H}.mp4`;
+      if (save) await save(blob, name);
+      else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
       this.prog.textContent = '완료';
     } catch (e) {
       console.error(e); this.prog.textContent = '실패: ' + e.message;
     } finally {
       this.tapExit = tapped;
-      this.exporting = false; btn.disabled = false; this.layout();
+      this.exporting = false; if (btn) btn.disabled = false; this.layout();
     }
   }
 }
@@ -778,15 +959,49 @@ class Card {
 // the field shows plain words; a word the studio marks with *…* (said a beat late) keeps that beat while it's still there
 const emphOf = def => (def.text.match(/\*([^*]+)\*/) || [])[1];
 const fit = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+// Each card wakes like the exhibition's appear phone (the studio's 전시 페어, PAIR timings):
+// plain lock screen → tinted with the tone → the strips enter → … → the tone fades back to the lock screen.
+// No black off-screen here: the loop joins on the lock screen instead.
+const WAKE = { hold: .95, tint: 1.2, back: .6 };
+WAKE.len = WAKE.hold + WAKE.tint;
+let plainLock = null;   // the lock screen before the tone comes in: sharp photo, slightly dimmed, clock and buttons
+function getPlainLock() {
+  if (plainLock && plainLock.img === wallImg) return plainLock.c;
+  const c = document.createElement('canvas'); c.width = 1179; c.height = 2556; const g = c.getContext('2d');
+  if (wallImg) g.drawImage(wallImg, 0, 0, c.width, c.height); else { g.fillStyle = '#9fb0c8'; g.fillRect(0, 0, c.width, c.height); }
+  g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, 0, c.width, c.height);
+  drawLock(g, c.width, c.height);
+  plainLock = { img: wallImg, c };
+  return c;
+}
 class WebCard extends Card {
   cardClass() { return 'ap-card'; }
   markup(def) {
-    return `<div class="phone" title="탭하면 반응해요"><canvas></canvas></div>
+    return `<div class="phone" title="탭하면 반응해요"><canvas></canvas><canvas class="lock"></canvas></div>
       <textarea class="ap-text" rows="2" spellcheck="false" aria-label="${def.name} 문구">${def.text.replace(/\*/g, '')}</textarea>`;
   }
   text() {
     const t = this.textEl.value, w = emphOf(this.def);
     return w && t.includes(w) ? t.replace(w, `*${w}*`) : t;
+  }
+  now() { return super.now() - WAKE.len; }          // the entrance starts once the screen has woken and tinted
+  tap() { if (this.now() >= 0) super.tap(); }
+  tick(now, loop) {
+    if (this.exporting) return;
+    let t = this.now();
+    const { total } = this.timing();
+    if (loop && t > total) { this.restart(); t = -WAKE.len; }
+    this.render(Math.min(Math.max(t, 0), total), now / 1000);
+    const r = t + WAKE.len;
+    const tint = inOutCubic((r - WAKE.hold) / WAKE.tint) * (1 - inOutCubic((t - (total - WAKE.back)) / WAKE.back));
+    const lk = this.phone.querySelector('.lock'), key = `${tint.toFixed(3)}|${this.canvas.width}`;
+    if (key === this.lockKey) return;
+    this.lockKey = key;
+    if (lk.width !== this.canvas.width || lk.height !== this.canvas.height) { lk.width = this.canvas.width; lk.height = this.canvas.height; }
+    const g = lk.getContext('2d');
+    g.clearRect(0, 0, lk.width, lk.height);
+    if (tint < 1) { g.globalAlpha = 1 - tint; g.drawImage(getPlainLock(), 0, 0, lk.width, lk.height); }
+    g.globalAlpha = 1;
   }
 }
 
@@ -796,6 +1011,10 @@ buildBg();
 const cards = CHARACTERS.map(def => new WebCard(def, host, 'char'));
 cards.forEach(c => { fit(c.textEl); c.textEl.addEventListener('input', () => fit(c.textEl)); });
 loadToneBgs(key => cards.filter(c => c.def.bg === key).forEach(c => c.upload()));
+// the same lock-screen photo as the exhibition phone: blurred under each tone, sharp before the tone comes in
+const wall = new Image();
+wall.onload = () => { wallImg = wall; cards.forEach(c => { c.upload(); c.lockKey = null; }); };
+wall.src = 'assets/img/lock-photo.jpg';
 document.fonts.load(`400 40px ${STRIP_FONT}`).then(() => cards.forEach(c => { c.buildStrip(); c.upload(); c.restart(); }));
 
 // play only while the row is on screen, and start from the top each time it comes into view

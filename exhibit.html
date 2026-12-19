@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaSST — Brand Identity · Research</title>
+<link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Exhibition screen: the brand manual on the left (unchanged, in a frame) and, on the right, the research it came
+     from, written as one article that scrolls on its own. 1 q = 1 px on the 2560-wide iMac. */
+  @font-face { font-family: 'Pretendard'; src: url('assets/fonts/PretendardVariable.woff2') format('woff2-variations'), url('assets/fonts/PretendardVariable.woff2') format('woff2'); font-weight: 45 920; font-display: block; }
+  :root {
+    --split: 70%;
+    --q: calc(100vw / 2560);
+    --ink: #2b2e34; --body: #4f545d; --mute: #9da2ab; --line: rgba(159, 181, 226, .35);
+    --blue: #6987b8; --blue-soft: #aec7e8; --blue-pale: #d6e1f5; --wash: #f5f8fd;
+    --helv: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --pret: Pretendard, 'Apple SD Gothic Neo', sans-serif;
+    --pad: calc(80 * var(--q));
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+  body { display: grid; grid-template-columns: var(--split) 1fr; -webkit-font-smoothing: antialiased; color: var(--ink); font-family: var(--pret); word-break: keep-all; }
+  #manual { width: 100%; height: 100vh; border: 0; display: block; }
+
+  aside { position: relative; height: 100vh; overflow-y: auto; overscroll-behavior: contain; border-left: 1px solid var(--line); scrollbar-width: none; }
+  aside::-webkit-scrollbar { display: none; }
+
+  /* bar that stays on top while reading: where you are, and how far */
+  .bar { position: sticky; top: 0; z-index: 2; height: calc(64 * var(--q)); padding: 0 var(--pad); display: flex; align-items: center; gap: calc(14 * var(--q));
+    background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    font: 400 calc(15 * var(--q))/1 var(--helv); color: var(--mute); opacity: 0; transition: opacity .4s; }
+  .bar.show { opacity: 1; }
+  .bar b { font-weight: 400; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .bar span { font-family: var(--pret); color: var(--body); }
+  /* progress drawn as the brand's strip */
+  .bar i { position: absolute; left: 0; bottom: 0; height: calc(4 * var(--q)); width: calc(var(--p, 0) * 100%);
+    background: linear-gradient(90deg, var(--blue-pale), var(--blue-soft)); clip-path: polygon(0 0, 100% 0, calc(100% - 4 * var(--q)) 100%, 0 100%); }
+
+  article { padding: 0 var(--pad) calc(120 * var(--q)); margin-top: calc(-64 * var(--q)); }
+  .mast { padding: calc(96 * var(--q)) 0 calc(44 * var(--q)); border-bottom: 1px solid var(--line); }
+  .kick { margin: 0 0 calc(16 * var(--q)); font: 500 calc(15 * var(--q))/1 var(--helv); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .mast h1 { margin: 0; font: 500 calc(22 * var(--q))/1.5 var(--pret); letter-spacing: -.015em; color: var(--ink); }
+  .mast .sub { margin: calc(2 * var(--q)) 0 0; font: 500 calc(22 * var(--q))/1.5 var(--pret); letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+  .mast .authors { margin: calc(16 * var(--q)) 0 0; font: 400 calc(15.5 * var(--q))/1.6 var(--helv); color: var(--mute); }
+  .mast .authors + .cite { margin-top: calc(4 * var(--q)); }
+  .mast .cite { margin: calc(14 * var(--q)) 0 0; font: 400 calc(15 * var(--q))/1.6 var(--pret); color: var(--mute); }
+  .mast .origin { margin: calc(28 * var(--q)) 0 0; padding: calc(20 * var(--q)) 0 calc(20 * var(--q)) calc(22 * var(--q)); position: relative; font: 500 calc(17.5 * var(--q))/1.75 var(--pret); color: var(--blue); }
+  /* the brand's strip, standing upright, marks the link */
+  .mast .origin::before { content: ''; position: absolute; left: 0; top: calc(20 * var(--q)); bottom: calc(20 * var(--q)); width: calc(5 * var(--q));
+    background: linear-gradient(var(--blue-soft), var(--blue-pale)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5 * var(--q)), 0 100%); }
+  .mast .origin small { display: block; margin-bottom: calc(6 * var(--q)); font: 500 calc(14 * var(--q))/1.4 var(--pret); color: var(--blue); }
+  .mast .toc { list-style: none; margin: calc(34 * var(--q)) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(8 * var(--q)) calc(24 * var(--q)); }
+  .mast .toc a { display: flex; gap: calc(12 * var(--q)); font: 400 calc(16 * var(--q))/1.5 var(--pret); color: var(--body); text-decoration: none; }
+  .mast .toc a b { font: 400 calc(15 * var(--q))/1.6 var(--helv); color: var(--blue); font-variant-numeric: tabular-nums; }
+
+  section { padding-top: calc(76 * var(--q)); scroll-margin-top: calc(40 * var(--q)); }
+  .sh { display: flex; align-items: baseline; gap: calc(14 * var(--q)); font: 400 calc(16 * var(--q))/1 var(--helv); color: var(--mute); }
+  .sh b { font-weight: 400; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .sh span { font-family: var(--pret); color: var(--body); }
+  .strip { height: 0; margin: calc(22 * var(--q)) 0 0; }   /* the line under each section label is gone; only the spacing stays */
+  h2 { margin: 0 0 calc(24 * var(--q)); font: 650 calc(26 * var(--q))/1.4 var(--pret); letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+  h3 { margin: calc(44 * var(--q)) 0 calc(14 * var(--q)); font: 600 calc(21 * var(--q))/1.45 var(--pret); letter-spacing: -.015em; color: var(--ink); }
+  p { margin: 0 0 calc(18 * var(--q)); font: 400 calc(18.5 * var(--q))/1.85 var(--pret); color: var(--body); text-wrap: pretty; }
+  p b { font-weight: 600; color: var(--ink); }
+
+  /* participants' own words */
+  blockquote { margin: calc(30 * var(--q)) 0 calc(34 * var(--q)); padding-left: calc(30 * var(--q)); position: relative; }
+  blockquote::before { content: '\201C'; position: absolute; left: 0; top: calc(-6 * var(--q)); font: 300 calc(46 * var(--q))/1 var(--helv); color: var(--blue-soft); }
+  blockquote p { margin: 0; font-size: calc(19.5 * var(--q)); line-height: 1.7; color: var(--ink); }
+  blockquote cite { display: block; margin-top: calc(10 * var(--q)); font: normal 400 calc(15 * var(--q))/1.4 var(--helv); color: var(--mute); }
+
+  /* the research question */
+  .rq { margin: calc(34 * var(--q)) 0; padding: calc(26 * var(--q)) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .rq small { display: block; font: 500 calc(14 * var(--q))/1 var(--helv); letter-spacing: .12em; color: var(--blue); margin-bottom: calc(14 * var(--q)); }
+  .rq p { margin: 0; font: 500 calc(21 * var(--q))/1.6 var(--pret); color: var(--ink); letter-spacing: -.01em; }
+
+  /* study procedure */
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: calc(12 * var(--q)); margin: calc(32 * var(--q)) 0 calc(36 * var(--q)); }
+  .flow div { border-top: 1px solid var(--blue-soft); padding-top: calc(14 * var(--q)); }
+  .flow b { display: block; font: 600 calc(16.5 * var(--q))/1.4 var(--pret); color: var(--ink); }
+  .flow span { display: block; margin-top: calc(6 * var(--q)); font: 400 calc(15.5 * var(--q))/1.55 var(--pret); color: var(--mute); }
+  .flow em { align-self: start; padding-top: calc(10 * var(--q)); font: normal 300 calc(22 * var(--q))/1 var(--helv); color: var(--blue-soft); }
+
+  /* the three pipelines */
+  dl.pipe { margin: calc(30 * var(--q)) 0 calc(10 * var(--q)); }
+  dl.pipe div { display: grid; grid-template-columns: calc(92 * var(--q)) 1fr; gap: calc(18 * var(--q)); padding: calc(20 * var(--q)) 0; border-top: 1px solid var(--line); }
+  dl.pipe dt { font: 600 calc(17.5 * var(--q))/1.85 var(--pret); color: var(--blue); }
+  dl.pipe dd { margin: 0; font: 400 calc(18 * var(--q))/1.8 var(--pret); color: var(--body); }
+
+  /* worked example: one record, three returns */
+  .ex { margin: calc(34 * var(--q)) 0 calc(36 * var(--q)); padding: calc(28 * var(--q)) calc(30 * var(--q)); background: var(--wash); }
+  .ex .lab { display: block; font: 500 calc(13 * var(--q))/1 var(--helv); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); margin-bottom: calc(12 * var(--q)); }
+  .ex .rec { margin: 0 0 calc(22 * var(--q)); font: 400 calc(17 * var(--q))/1.75 var(--pret); color: var(--ink); }
+  .ex .rec small { display: block; margin-bottom: calc(6 * var(--q)); font-size: calc(15 * var(--q)); color: var(--mute); }
+  .ex ol { list-style: none; margin: 0; padding: 0; }
+  .ex li { display: grid; grid-template-columns: calc(206 * var(--q)) 1fr; gap: calc(16 * var(--q)); padding: calc(13 * var(--q)) 0; border-top: 1px solid rgba(159,181,226,.45); font: 400 calc(16 * var(--q))/1.65 var(--pret); }
+  .ex li span { color: var(--mute); }
+  .ex li q { quotes: none; color: var(--ink); }
+  .ex .note { margin: calc(16 * var(--q)) 0 0; font-size: calc(14 * var(--q)); line-height: 1.6; color: var(--mute); }
+
+  /* numbers */
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: calc(24 * var(--q)) calc(30 * var(--q)); margin: calc(30 * var(--q)) 0 calc(38 * var(--q)); }
+  .nums div { border-top: 1px solid var(--line); padding-top: calc(14 * var(--q)); }
+  .nums b { display: block; font: 300 calc(48 * var(--q))/1 var(--helv); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .nums span { display: block; margin-top: calc(10 * var(--q)); font: 400 calc(15.5 * var(--q))/1.45 var(--pret); color: var(--mute); }
+
+  /* edit mode */
+  .editing #art { outline: none; caret-color: var(--blue); }
+  .editing #art :is(p, h1, h2, h3, li, dd, dt, cite, span, b, q):hover { background: rgba(174, 199, 232, .12); }
+  .editing #art .toc { opacity: .6; pointer-events: none; }
+  .etb { position: fixed; right: calc(24 * var(--q)); bottom: calc(24 * var(--q)); z-index: 10; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px;
+    background: rgba(255,255,255,.96); border: 1px solid var(--line); box-shadow: 0 8px 24px -12px rgba(105,135,184,.45);
+    font: 400 13px/1 var(--helv), var(--pret); color: var(--body); }
+  .etb .st { min-width: 120px; margin-right: 6px; color: var(--mute); font-family: var(--pret); }
+  .etb .st.dirty { color: #ad6d63; }
+  .etb button { font: inherit; font-family: var(--pret); height: 30px; padding: 0 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .etb button:hover { border-color: var(--blue-soft); }
+  .etb button b { font-family: var(--helv); }
+  .etb button.pri { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .scope { margin: calc(60 * var(--q)) 0 0; padding-top: calc(20 * var(--q)); border-top: 1px solid var(--line); font: 400 calc(15 * var(--q))/1.7 var(--pret); color: var(--mute); }
+  figure.fig { margin: calc(36 * var(--q)) 0 calc(40 * var(--q)); }
+  figure.fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); cursor: zoom-in; }
+  figure.fig figcaption { margin-top: calc(12 * var(--q)); font: 400 calc(14.5 * var(--q))/1.65 var(--pret); color: var(--mute); }
+  figure.fig figcaption b { margin-right: calc(8 * var(--q)); font-weight: 600; color: var(--body); }
+  .lb { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: calc(60 * var(--q)); background: rgba(255,255,255,.96); cursor: zoom-out; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .lb.on { opacity: 1; pointer-events: auto; }
+  .lb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .lb p { position: absolute; left: 0; right: 0; bottom: calc(22 * var(--q)); margin: 0; text-align: center; font: 400 calc(16 * var(--q))/1.5 var(--pret); color: var(--mute); }
+</style>
+</head>
+<body>
+<iframe id="manual" title="PaSST 브랜드 매뉴얼"></iframe>
+
+<aside id="paper" aria-label="ReScene 연구">
+  <div class="bar" id="bar" aria-hidden="true"><b id="barNo">01</b><span id="barT"></span><i></i></div>
+  <article id="art"><!--research-->
+    <header class="mast">
+      <p class="kick">Research Overview</p>
+      <h1>ReScene:</h1>
+      <p class="sub">일상 경험을 다시 필요한 순간에 되돌려 주는 AI 매개 능동적 재소환</p>
+      <p class="authors">Eugene Choi, Seokhyeon Park, Soohyun Lee, Yumin Song, Jinwook Seo, Eunkyung Jo</p>
+      <p class="cite">학사 논문 · 2026</p>
+      <p class="origin">ReScene은 PaSST의 원형이 되었던 연구로, PaSST은 본 연구에서 확인한 '남겨 둔 기록이 다시 필요해지는 순간 먼저 돌아오는 경험'의 서비스 브랜드입니다.</p>
+      <ol class="toc" id="toc"></ol>
+    </header>
+
+    <section id="s1" data-t="문제 정의">
+      <div class="sh"><b>01</b><span>문제 정의</span></div><div class="strip"></div>
+      <h2>기록은 남아 있지만, 필요한 순간에 떠오르지 않는다</h2>
+      <p><b>우리는 일상에서 지난 경험을 떠올림으로써 일상의 선택에 참고하고, 인간관계를 이어 가고, 자기 정체성을 유지한다</b>. 다시 찾은 식당에서 지난번에 맛있게 먹은 메뉴를 고르거나, 오랜만에 만난 친구와 지난번에 하던 이야기를 이어 가는 순간이 그렇다. 인간의 기억만으로는 이런 경험이 제때 떠오르지 않기에, 사람들은 메모와 사진, 캘린더, 지도 앱에 일상을 남겨 둔다.</p>
+      <p><b>그러나 남겨 둔다고 해서 필요할 때 다시 만나게 되지는 않는다.</b> <b>기록은 누군가 찾아가기 전까지 잠들어 있고, </b>다시 보려면 그런 기록이 있었다는 사실과 그것을 어디에 두었는지부터 기억해 내야 한다. 식당 앞에서 지난번에 무엇을 시켰는지 사진첩과 메모를 뒤지는 사람은 드물다. 힘든 날 기운이 되어 줄 즐거웠던 하루의 기록도, 스스로 그날을 떠올리지 않는 한 돌아오지 않는다.</p>
+    </section>
+
+    <section id="s2" data-t="접근 방식과 새로움">
+      <div class="sh"><b>02</b><span>접근 방식과 새로움</span></div><div class="strip"></div>
+      <h2>찾아가게 하는 대신, 기록이 먼저 돌아오게 한다</h2>
+      <p>이 간극을 메우는 한 가지 방법은 <b>사람이 기록을 찾아오길 기다리는 대신, 그 경험이 다시 의미를 갖는 순간에 시스템이 먼저 꺼내 주는 것</b>이다.&nbsp;</p><p>이런 시도는 전에도 있었다. ‘1년 전 오늘’의 사진처럼 같은 날짜가 돌아오거나 같은 장소에 가면 기록을 보여 주는 방식이다. 하지만 이들은 기록의 내용과 상관없이 같은 규칙을 모든 기록에 적용했다. 그래서 다시 볼 이유가 없을 때에도 기록이 돌아오고, 정작 도움이 될 순간은 놓치곤 했다.</p>
+      <p>대규모 언어 모델(LLM)을 쓰면 <b>기록을 하나하나 읽고, 그 기록이 언제 다시 쓸모 있어질지를 추론할 수 있다. </b>다만 지금까지의 AI 시스템은 대화나 글쓰기처럼 정해진 활동을 돕는 데 머물렀다. 이 연구는 그 범위를 일상 전체로 넓힌다. <b>아무것도 찾지 않았는데 AI의 판단으로 자신의 과거가 일상 한가운데로 돌아올 때, 사람들은 그것을 어떻게 받아들이는가.</b></p>
+      <figure class="fig"><img src="assets/research/fig1.jpg" alt="" loading="lazy"><figcaption><b>그림 1</b>ReScene 개요. 사용자가 남긴 경험을 LLM이 읽고, 다가오는 일정과 현재 위치에 맞춰 되돌려 준다.</figcaption></figure>
+      <div class="rq"><small>RESEARCH QUESTION</small><p>사람들은 AI가 일상 경험을 먼저 되돌려 줄 때 이를 어떻게 받아들이고, 어떻게 활용하는가?</p></div>
+    </section>
+
+    <section id="s3" data-t="연구 방법">
+      <div class="sh"><b>03</b><span>연구 방법</span></div><div class="strip"></div>
+      <h2>형성 연구 - 설계 - 일상 속 배포 실험</h2>
+      <p>먼저 사람들이 일상을 어떻게 기록하고, 어떤 기록을 다시 찾지 못하는지 살폈다. 12명과는 일주일 간격으로 두 번 인터뷰하면서, 그 사이 과거 경험이 떠오른 순간을 직접 적어 오게 했다. 이어 6명과는 Low-fidelity 프로토타입으로, AI가 정한 재소환 시점과 문구가 적절한지 함께 검토했다. 연구자가 화면 뒤에서 기록을 LLM에 넣어 결과를 보여 주는 Wizard-of-Oz 방식이다.</p>
+      <div class="flow">
+        <div><b>형성 연구</b><span>요구 파악 인터뷰 12명<br>프로토타입 검토 6명</span></div><em>→</em>
+        <div><b>시스템 개발</b><span>iOS 앱 ReScene<br>LLM 추론 파이프라인</span></div><em>→</em>
+        <div><b>배포 연구</b><span>14명 · 2주<br>각자의 아이폰과 일상에서</span></div>
+      </div>
+      <p><b>여기서 얻은 설계 원칙으로 ReScene을 만들어, 14명이 2주 동안 자신의 아이폰으로 쓰게 했다. </b>기록과 알림, 앱 사용 로그를 정량적으로 정리하고, 사후 인터뷰에서는 각자의 기록과 알림을 함께 보며 이야기를 나눈 뒤 주제 분석으로 결과를 도출했다.</p>
+    </section>
+
+    <section id="s4" data-t="형성 연구에서 발견한 것">
+      <div class="sh"><b>04</b><span>형성 연구에서 발견한 것</span></div><div class="strip"></div>
+      <h2>경험은 흩어져 기록되고, 기록은 잠든다</h2>
+      <p>참여자들은 모두 캘린더, 메모, 사진, 채팅 가운데 둘 이상을 쓰고 있었다. 하지만 한 경험에 얽힌 장소와 사람, 감정과 팁은 어느 한 도구에 깔끔하게 담기지 않았다. 그래서 경험의 조각을 여러 곳에 나눠 두거나, 일정 하나에 모든 것을 몰아넣었다. 더 큰 문제는 다시 보는 일이었다. 참여자들은 관련 기록이 있다는 사실 자체를 잊거나, 찾는 수고가 커서 다시 보지 않았다.</p>
+      <blockquote><p>내용이 아무리 좋아도 사람이 직접 들어가서 봐야 한다는 게 가장 큰 장벽이에요.</p><cite>형성 연구에서</cite></blockquote>
+      <p>과거 경험이 다시 필요해지는 때는 <b>같은 장소를 다시 찾을 때, 같은 사람을 다시 만날 때, 비슷한 일정을 앞두고 있을 때</b>로 모였다. 그 이유도 주차나 좌석처럼 실용적인 것과 “그때 어땠는지” 다시 느끼고 싶은 정서적인 것이 섞여 있었다.&nbsp;</p><p>이로부터 두 가지 원칙을 세웠다. <b>경험을 하나의 단위로 담되 기록하는 수고는 줄일 것</b>, 그리고 <b>다시 관련이 생기는 순간에 기록을 먼저 꺼내 주되 조건은 구체적으로, 문구는 사용자가 쓴 내용에 충실하게 할 것</b>.</p>
+    </section>
+
+    <section id="s5" data-t="시스템">
+      <div class="sh"><b>05</b><span>시스템</span></div><div class="strip"></div>
+      <h2>기록하고, 언제 돌아올지 읽어 내고, 그때 되돌려 준다</h2>
+      <p>ReScene은 기록, 추론, 재소환의 세 단계로 작동한다.</p>
+      <dl class="pipe">
+        <div><dt>기록</dt><dd>장소, 시간과 상황, 동행인, 자유 메모, 사진을 하나의 기록으로 묶는다. 지도의 장소나 캘린더 일정에서 시작하면 이름과 주소, 시간이 미리 채워져 경험 자체를 쓰는 데 집중할 수 있다.</dd></div>
+        <div><dt>추론</dt><dd><b>LLM이 기록을 읽고 그 경험이 다시 쓸모 있어질 상황을 여섯 갈래로 검토한다</b>. 같은 장소에 다시 갈 때, 근처를 지날 때, 같은 사람을 만날 때, 비슷한 활동을 할 때, 더 넓은 범주의 일정이 있을 때, 다른 곳에도 통하는 팁일 때다. 의미가 있는 상황마다 <b>발동 조건</b>과, 기록에서 가려 뽑은 <b>한두 문장의 알림 메시지</b>를 만든다.</dd></div>
+        <div><dt>재소환</dt><dd>이 조건을 <b>다가오는 캘린더 일정</b>과 <b>지금의 위치</b>에 맞춰 보고, 맞으면 알림을 보낸다.</dd></div>
+      </dl>
+      <figure class="fig"><img src="assets/research/fig3.jpg" alt="" loading="lazy"><figcaption><b>그림 2</b>기록 화면. 지도의 장소나 캘린더 일정에서 시작하면 장소와 시간이 미리 채워지고, 사람과 메모, 사진을 덧붙인다.</figcaption></figure>
+      <figure class="fig"><img src="assets/research/fig4.jpg" alt="" loading="lazy"><figcaption><b>그림 3</b>추론 파이프라인. 기록 하나에서 다시 관련될 수 있는 상황을 검토하고, 유효한 상황마다 발동 조건과 알림 문구를 만든다.</figcaption></figure>
+      <div class="ex">
+        <span class="lab">Example</span>
+        <p class="rec"><small>오크 카페 · 유나와 브런치 · 토요일 오전 11시</small>유나랑 브런치. 일주일 내내 발표 때문에 스트레스였는데 얘기하고 나니 풀림. 막히면 꼭 털어놓기! 아보카도 토스트 또 먹어야지. 뒤쪽 테라스 좋은데 12시 넘으면 엄청 붐빔.</p>
+        <ol>
+          <li><span>카페 150m 안에 들어설 때</span><q>뒤쪽 테라스는 12시 전에, 아보카도 토스트도 잊지 말기.</q></li>
+          <li><span>캘린더에 ‘발표’ 일정이 생길 때</span><q>지난번에 남긴 말: 막히면 꼭 털어놓기.</q></li>
+          <li><span>‘유나’와의 약속이 생길 때</span><q>지난 브런치에서 유나와 이야기하며 발표 걱정을 덜었어요.</q></li>
+        </ol>
+        <p class="note">기록 하나가 실용적인 팁, 스스로에게 남긴 다짐, 함께한 사람과의 기억으로 나뉘어 서로 다른 때에 돌아온다. 설명을 위한 예시.</p>
+      </div>
+    </section>
+
+    <section id="s6" data-t="배포 연구에서 발견한 것">
+      <div class="sh"><b>06</b><span>배포 연구에서 발견한 것</span></div><div class="strip"></div>
+      <h2>돌아올 것을 알자, 기록하는 방식이 달라졌다</h2>
+      <div class="nums">
+        <div><b>604</b><span>2주 동안 쌓인 기록</span></div>
+        <div><b>2,264</b><span>AI가 만든 재소환 조건 · 기록당 3.7개</span></div>
+        <div><b>591</b><span>전달된 알림 · 일정 293, 위치 298</span></div>
+        <div><b>37%</b><span>한 번 이상 되돌아온 기록 (226개)</span></div>
+      </div>
+      <figure class="fig"><img src="assets/research/fig6.jpg" alt="" loading="lazy"><figcaption><b>그림 4</b>2주간의 사용 현황. 기록 604개에서 재소환 조건 2,264개가 만들어졌고, 591번의 알림으로 기록 226개가 돌아왔다.</figcaption></figure>
+      <h3>미래의 나에게 쓰는 기록</h3>
+      <p><b>기록이 나중에 돌아온다는 것을 겪은 참여자들은 무엇을, 어떻게 쓸지부터 바꿨다. </b>자주 가는 카페처럼 “알림을 받을 만한 가치가 없는” 일상은 빼고, 다시 마주할 만한 경험을 골라 남겼다. 반대로 다시 보고 싶지 않은 일은 짧게 줄이거나 아예 기록하지 않았다.</p>
+      <blockquote><p>미래의 나를 생각하며 쓰는 일기 같아요.</p></blockquote>
+      <h3>스스로 쓴 말이라 받아들여졌다</h3>
+      <p>알림은 <b>찾아보지 않아도 그 자리의 선택을 도왔고, 쉽게 사라지는 좋은 감정을 되살렸다.</b> 무엇보다 조언이 다른 누구도 아닌 자신의 기록에서 나왔기에 거부감 없이 받아들여졌다.</p>
+      <blockquote><p>친구가 이런 말을 했으면 기분이 상했을 텐데, 내가 쓴 내용에서 나온 메시지니까 납득이 됐어요.</p></blockquote>
+      <blockquote><p>힘들게 퇴근하는데 좋았던 기억을 떠올려 주니 비타민이 되는 느낌이었어요.</p></blockquote>
+      <h3>관련이 있다고 늘 반가운 것은 아니었다</h3>
+      <p><b>통근길이나 매주 같은 일정에서는 같은 알림이 되풀이되었고, 참여자 9명이 이를 피곤해했다</b>. 위치는 지금 어디에 있는지는 알려 주어도 왜 거기 있는지는 알려 주지 못했다. 바꿀 수 없는 부정적인 기억은 불편한 감정만 다시 불러왔다. AI가 말투를 꾸미거나 가볍게 쓴 말을 무겁게 바꾸면, 내 기록이라는 느낌도 옅어졌다.</p>
+      <blockquote><p>제가 한 말을 그대로 전달하는데 이상하게 어미만 바꿔서 거창하게 말하니 민망해요.</p></blockquote>
+    </section>
+
+    <section id="s7" data-t="논의">
+      <div class="sh"><b>07</b><span>논의</span></div><div class="strip"></div>
+      <h2>언제 관련 있는지만이 아니라, 지금 받을 수 있는지를</h2>
+      <p>같은 기록이 그때의 필요에 따라 실용적인 팁이 되기도, 정서적인 추억이 되기도 한다. 그러니 개인 기억 시스템은 이 둘을 나누기보다 경험을 통째로 담아, 상황마다 다른 면을 돌려줄 수 있어야 한다.</p>
+      <p>또한 <b>알림이 반가운지는 맥락이 맞는지만으로 정해지지 않는다. 얼마나 자주 왔는지, 그 순간 무엇을 하려던 참이었는지, 그 일이 지금은 해결되었는지처럼 시스템이 알아채기 어려운 것들에 달려 있다. </b>그래서 사용자가 받고 싶지 않은 경험의 경계를 직접 정하고 바꿀 수 있어야 한다. 부정적인 경험이라도 다음 선택에 도움이 된다면 반가울 수 있으므로, 감정의 좋고 나쁨보다 그 기억으로 무언가 할 수 있는지를 함께 따져야 한다.</p>
+      <p>마지막으로, 자기 기록의 진정성은 내용이 정확한지만큼이나 그것이 <b>자기 목소리로 들리는지</b>에 달려 있다. AI는 기록을 다시 쓰기보다, 원문은 그대로 두고 지금 상황과의 연결만 덧붙이는 편이 낫다.</p>
+      <p class="scope">형성 연구 18명, 배포 연구 14명(21–35세)이 참여했고 배포는 2주 동안 진행했다.</p>
+    </section>
+  <!--/research--></article>
+</aside>
+
+<script>
+(() => {
+'use strict';
+const paper = document.getElementById('paper'), bar = document.getElementById('bar'), frame = document.getElementById('manual');
+const secs = [...paper.querySelectorAll('section')];
+const pad = i => String(i + 1).padStart(2, '0');
+const title = s => (s.querySelector('.sh span') || {}).textContent || '';
+const toc = document.getElementById('toc');
+function buildToc() { toc.innerHTML = secs.map((s, i) => `<li><a href="#${s.id}"><b>${pad(i)}</b>${title(s)}</a></li>`).join(''); }
+buildToc();
+paper.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  e.preventDefault(); document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView({ behavior: 'smooth' });
+});
+// the bar: current section and reading progress
+function onScroll() {
+  const max = paper.scrollHeight - paper.clientHeight;
+  bar.style.setProperty('--p', max > 0 ? paper.scrollTop / max : 0);
+  bar.classList.toggle('show', paper.scrollTop > secs[0].offsetTop - 80);
+  let cur = 0; secs.forEach((s, i) => { if (s.offsetTop - paper.clientHeight * .35 <= paper.scrollTop) cur = i; });
+  document.getElementById('barNo').textContent = pad(cur);
+  document.getElementById('barT').textContent = title(secs[cur]);
+}
+paper.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+// figures open full screen; a figure is too small to read in the column
+const lb = document.createElement('div'); lb.className = 'lb'; lb.innerHTML = '<img alt=""><p></p>'; document.body.appendChild(lb);
+const closeLb = () => lb.classList.remove('on');
+paper.addEventListener('click', e => {
+  const img = e.target.closest('figure.fig img'); if (!img) return;
+  lb.querySelector('img').src = img.src;
+  lb.querySelector('p').textContent = img.closest('figure').querySelector('figcaption').textContent;
+  lb.classList.add('on');
+});
+lb.addEventListener('click', closeLb);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+
+// both columns go back to the top after 90 s without input, ready for the next visitor
+const EDIT = new URLSearchParams(location.search).has('edit');
+const BOOTH = ['', 'localhost', '127.0.0.1'].includes(location.hostname);   // the exhibition iMac; on the public site nothing resets or locks
+const IDLE = 90 * 1000; let t = 0, lastPost = 0;
+function poke() {
+  clearTimeout(t);
+  if (EDIT || !BOOTH) return;   // no jumping back to the top while editing, or for someone reading on the web
+  t = setTimeout(() => { closeLb(); paper.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, IDLE);
+  const now = Date.now();   // tell the manual too, at most once a second
+  if (now - lastPost > 1000 && frame.contentWindow) { lastPost = now; frame.contentWindow.postMessage({ passt: 'poke' }, '*'); }
+}
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, poke, { passive: true }));
+poke();
+if (!EDIT && BOOTH) {
+  addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && ['=', '+', '-', '0'].includes(e.key)) e.preventDefault(); });
+}
+
+/* ---------- edit mode (?edit, opened by 전시운영/연구 글 수정.command) ----------
+   The article becomes editable in place; 저장 sends it to the local edit server, which writes it back into this file
+   between the research markers and rebuilds the iMac zip. */
+if (EDIT) {
+  const art = document.getElementById('art');
+  document.body.classList.add('editing');
+  art.contentEditable = 'true'; art.spellcheck = false;
+  toc.contentEditable = 'false';
+  // pictures stay put; only their captions are text to edit
+  art.querySelectorAll('figure.fig').forEach(f => { f.contentEditable = 'false'; f.querySelector('figcaption').contentEditable = 'true'; });
+  document.execCommand('defaultParagraphSeparator', false, 'p');
+  const tb = document.createElement('div');
+  tb.className = 'etb';
+  tb.innerHTML = `<span class="st" id="est">수정 모드</span>
+    <button data-c="bold" title="굵게 (⌘B)"><b>B</b> 굵게</button>
+    <button data-c="undo" title="되돌리기 (⌘Z)">되돌리기</button>
+    <button data-c="redo" title="다시 하기 (⇧⌘Z)">다시</button>
+    <button data-c="save" class="pri" title="저장 (⌘S)">저장</button>`;
+  document.body.appendChild(tb);
+  const st = document.getElementById('est');
+  let dirty = false;
+  const mark = d => { dirty = d; st.textContent = d ? '저장 안 된 수정 있음' : st.textContent; st.classList.toggle('dirty', d); };
+  tb.addEventListener('mousedown', e => e.preventDefault());   // keep the text selection when pressing a button
+  tb.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.c === 'save') save(); else { art.focus(); document.execCommand(b.dataset.c); }
+  });
+  art.addEventListener('input', () => { mark(true); buildToc(); onScroll(); });
+  // headings and labels stay one line; paste arrives as plain text so no outside styling sneaks in
+  art.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.closest && document.getSelection().anchorNode) {
+      const n = document.getSelection().anchorNode, el = n.nodeType === 1 ? n : n.parentElement;
+      if (el && el.closest('h1, h2, h3, .sh, .kick, cite, .flow, dt, .nums, .ex li, small, figcaption')) e.preventDefault();
+    }
+  });
+  art.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+  addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  });
+  addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  function clean() {
+    const c = art.cloneNode(true);
+    c.querySelector('#toc').innerHTML = '';
+    c.querySelectorAll('[contenteditable], [spellcheck]').forEach(n => { n.removeAttribute('contenteditable'); n.removeAttribute('spellcheck'); });
+    c.querySelectorAll('strong').forEach(n => { const b = document.createElement('b'); b.append(...n.childNodes); n.replaceWith(b); });
+    // Chrome sometimes wraps edits in styled spans or adds inline styles; keep only the words and <b>
+    c.querySelectorAll('span[style], font').forEach(n => n.replaceWith(...n.childNodes));
+    c.querySelectorAll('[style]').forEach(n => { if (!n.closest('.bar')) n.removeAttribute('style'); });
+    c.querySelectorAll('b').forEach(n => { if (!n.textContent.trim()) n.remove(); });
+    c.querySelectorAll('br').forEach(n => { if (!n.nextSibling && n.parentElement && n.parentElement.matches('p, h2, h3, q')) n.remove(); });
+    let h = c.innerHTML.replace(/<!--\/?research-->/g, '');
+    return h.replace(/^\s+/, '\n    ').replace(/\s+$/, '\n  ');
+  }
+  async function save() {
+    st.textContent = '저장 중…'; st.classList.remove('dirty');
+    try {
+      const r = await fetch('/save-research', { method: 'PUT', headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: clean() });
+      if (!r.ok) throw new Error(await r.text());
+      const msg = await r.text();
+      dirty = false;
+      const now = new Date();
+      st.textContent = `저장됨 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` + (msg ? ` · ${msg}` : '');
+    } catch (err) {
+      st.textContent = '저장 실패: ‘연구 글 수정’ 실행 파일로 열었는지 확인'; st.classList.add('dirty');
+      console.warn(err);
+    }
+  }
+}
+
+frame.src = 'index.html?kiosk&t=' + Date.now();   // always the latest manual, never Chrome's cached copy
+
+// when the files change on disk (edits on this Mac), the screen picks them up by itself within a few seconds
+if (!EDIT && BOOTH && location.protocol.startsWith('http')) {
+  const seen = {};
+  const stamp = async f => { const r = await fetch(f, { method: 'HEAD', cache: 'no-store' }); return r.headers.get('Last-Modified') || r.headers.get('ETag') || ''; };
+  setInterval(async () => {
+    try {
+      for (const f of ['exhibit.html', 'index.html']) {
+        const v = await stamp(f);
+        if (seen[f] && v && v !== seen[f]) {
+          if (f === 'exhibit.html') { const u = new URL(location.href); u.searchParams.set('t', Date.now()); location.replace(u); return; }
+          frame.src = 'index.html?kiosk&t=' + Date.now();
+        }
+        seen[f] = v;
+      }
+    } catch (e) { /* server gone for a moment; try again next tick */ }
+  }, 4000);
+}
+})();
+</script>
+</body>
+</html>

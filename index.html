@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PaSST — Brand Identity</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* Pretendard ships with the site (variable, 45–920) so the exhibition iMac needs no internet */
+  @font-face { font-family: 'Pretendard'; src: url('assets/fonts/PretendardVariable.woff2') format('woff2-variations'), url('assets/fonts/PretendardVariable.woff2') format('woff2'); font-weight: 45 920; font-style: normal; font-display: block; }
   /* Built from Figma "졸업전시 / MacBook Pro 14 - 1" (1512 × 6144).
      1 design px = --u, so the whole page keeps the Figma proportions at any window width. */
   @font-face { font-family: 'Aspergit'; src: url('assets/fonts/Aspergit Bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
@@ -51,8 +53,8 @@
   #hero .about b { font-weight: 700; }
   #hero .about small { font-size: calc(16 * var(--u)); }
   /* the word is shown as a peeled sticker; the text stays underneath for reading/search */
-  #hero .about .peel { position: relative; color: transparent; }
-  #hero .about .peel img { position: absolute; left: 50%; top: 50%; width: calc(56 * var(--u)); height: calc(26 * var(--u)); object-fit: cover; transform: translate(-50%, -50%); }
+  #hero .about .peel { position: relative; color: transparent; margin: 0 calc(4.5 * var(--u)); }
+  #hero .about .peel img { position: absolute; left: 50%; top: 50%; width: calc(59 * var(--u)); height: calc(25 * var(--u)); object-fit: contain; transform: translate(-50%, -50%); }
 
   /* ---------- logo (698 – 1600) ---------- */
   #logo { height: calc(1985 * var(--u)); }
@@ -86,7 +88,10 @@
   .ribbon:hover { transform: translateY(calc(-6 * var(--u))) rotate(-1deg); }
 
   /* ---------- color (3700 – 5000) ---------- */
-  #color { height: calc(1300 * var(--u)); }
+  /* columns keep their Figma geometry (4 × 378) but are drawn at the width of the tools and tone cards below (945 = 1512 × .625),
+     shifted down so the tiles still start under the title */
+  #color { height: calc(905 * var(--u)); }
+  #cols { position: absolute; left: 0; top: 0; width: calc(1512 * var(--u)); height: calc(1300 * var(--u)); transform-origin: 50% 0; transform: translateY(calc(70 * var(--u))) scale(.625); }
   #color h2 { top: calc(82 * var(--u)); }
   .col { position: absolute; top: 0; width: calc(378 * var(--u)); height: 100%; }
   /* tile: white fading into the colour (the Figma layer is a vertical SVG turned −90°) */
@@ -103,8 +108,8 @@
   /* ---------- ribbon variants with the brand gradients (5402 – 6774) ---------- */
   #variants { height: calc(2170 * var(--u)); overflow: hidden; }
   #variants img { position: absolute; }
-  #mock { height: calc(1111 * var(--u)); }
-  #mock img { position: absolute; left: 0; top: calc(258 * var(--u)); width: calc(1516 * var(--u)); height: calc(853 * var(--u)); object-fit: cover; }
+  #mock { height: calc(962 * var(--u)); }
+  #mock img { position: absolute; left: calc(218 * var(--u)); top: calc(258 * var(--u)); width: calc(1091 * var(--u)); height: calc(614 * var(--u)); object-fit: cover; }
 
 
   /* ---------- live tools: white, flat, hairline ---------- */
@@ -173,6 +178,10 @@
   .ap-card .phone { width: 100%; aspect-ratio: 1179 / 2556; border-radius: calc(24 * var(--u)); overflow: hidden; cursor: pointer; background: #f3f3f3;
     box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 calc(10 * var(--u)) calc(30 * var(--u)) rgba(30,40,60,.10); }
   .ap-card .phone canvas { display: block; width: 100%; height: 100%; }
+  /* the tone cards wake like the exhibition's appear phone: lock screen → tinted with the tone → the strips enter.
+     The lock screen sits on its own layer over the WebGL screen and fades out as the tone comes in. */
+  .ap-card .phone { position: relative; }
+  .ap-card .phone .lock { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .ap-text { display: block; box-sizing: border-box; width: 100%; margin-top: calc(18 * var(--u)); padding: 6px 0; border: 0; border-bottom: 1px solid #e4e4e4; border-radius: 0;
     background: transparent; color: #1d1d1f; font: 400 max(12px, calc(13 * var(--u)))/1.5 var(--pret); resize: none; outline: none; transition: border-color .2s; }
   .ap-text:hover { border-bottom-color: #c9c9c9; }
@@ -199,9 +208,51 @@
 
 
   /* ---------- photos (6144 – ) ---------- */
-  #photos { height: calc(928 * var(--u)); overflow: hidden; }
+  #photos { height: calc(760 * var(--u)); overflow: hidden; }
   #photos .ph { position: absolute; overflow: hidden; }
   #photos .ph img { position: absolute; max-width: none; }
+
+  /* ---------- screen layer: the web shows PaSST as it runs on a phone (identity unchanged) ---------- */
+  /* top bar: the wordmark and the section names, nothing more */
+  #nav { position: fixed; z-index: 50; left: 0; right: 0; top: 0; height: 64px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 max(76px, calc(50vw - 756 * var(--u) + 60 * var(--u))) 0 max(20px, calc(50vw - 756 * var(--u) + 60 * var(--u))); background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    transform: translateY(-100%); transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  #nav.show { transform: none; }
+  /* the bar is a strip laid across the top; its right end is the folded corner from the identity (fold-corner-fill.svg) */
+  #nav { --fh: 64px; --fw: calc(var(--fh) * 55 / 69); border-bottom: 1px solid rgba(159,181,226,.35);
+    -webkit-mask: linear-gradient(#000, #000) left top / calc(100% - var(--fw) + 1px) 100% no-repeat, url(assets/svg/nav-fold-body.svg) right top / var(--fw) 100% no-repeat;
+            mask: linear-gradient(#000, #000) left top / calc(100% - var(--fw) + 1px) 100% no-repeat, url(assets/svg/nav-fold-body.svg) right top / var(--fw) 100% no-repeat; }
+  /* the flap sits in the cut-away corner, so it lives outside the masked bar and rides along with it */
+  #navflap { position: fixed; z-index: 51; right: 0; top: 0; width: calc(64px * 55 / 69); height: 64px; pointer-events: none;
+    background: url(assets/svg/nav-fold-flap.svg) center / 100% 100% no-repeat; transform: translateY(-100%); transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  #nav.show + #navflap { transform: none; }
+  /* symbol + wordmark, the lockup from the Logo page */
+  #nav .brand { display: flex; align-items: flex-start; gap: 11px; }
+  #nav .brand .mk { display: block; height: 27px; width: auto; transform: rotate(180deg); }
+  #nav .brand .wm { display: block; height: 23.6px; width: auto; margin-top: 2.3px; }
+  #nav ul { display: flex; gap: 36px; margin: 0; padding: 0; list-style: none; }
+  #nav a.lk { color: #b3b3b3; text-decoration: none; font: 400 17px/1 var(--helv); transition: color .2s; }
+  #nav a.lk:hover, #nav a.lk.on { color: var(--ink-title); }
+  @media (max-width: 760px) { #nav ul { display: none; } }
+
+  /* hero: the same Dejavu Blue field, breathing slowly like a lit screen */
+  #hero .bg img { animation: heroBreath 16s ease-in-out infinite; }
+  @keyframes heroBreath { 0%, 100% { transform: translate(-50%, -50%) rotate(-90deg) scale(1); } 50% { transform: translate(-50%, -50%) rotate(-90deg) scale(1.06); } }
+
+  /* plugin: the two films — tearing a line off a real app screen, and that line coming back */
+  #plugin { padding: calc(40 * var(--u)) 0 calc(150 * var(--u)); }
+  #plugin h2 { position: static; }
+  #plugin .lede { margin: calc(26 * var(--u)) 0 calc(70 * var(--u)); text-align: center; color: var(--body-blue); font: 400 calc(18 * var(--u))/1.6 var(--pret); }
+  #plugin .pair { display: flex; justify-content: center; gap: calc(150 * var(--u)); }
+  #plugin figure { margin: 0; width: calc(248 * var(--u)); }
+  #plugin .phone { width: 100%; aspect-ratio: 1179 / 2556; border-radius: calc(28 * var(--u)); overflow: hidden; background: #eef2f9;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 calc(10 * var(--u)) calc(30 * var(--u)) rgba(30,40,60,.10); }
+  #plugin video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #plugin figcaption { margin-top: calc(30 * var(--u)); text-align: center; }
+  #plugin figcaption b { display: block; font: 700 calc(29 * var(--u))/normal 'Aspergit', var(--helv); color: #6987b8; }
+  #plugin figcaption span { display: block; margin-top: calc(10 * var(--u)); font: 400 calc(15 * var(--u))/1.6 var(--pret); color: var(--body-blue); }
+
+  @media (prefers-reduced-motion: reduce) { #hero .bg img { animation: none; } }
 
   @keyframes breathe { 0%, 100% { filter: blur(var(--b)); } 50% { filter: blur(calc(var(--b) * .25)); } }
   .reveal { opacity: 0; transform: translateY(calc(18 * var(--u))); transition: opacity 1s ease, transform 1s cubic-bezier(.2,.7,.2,1); }
@@ -211,13 +262,23 @@
 </head>
 <body>
 
+<!-- top bar (appears after the hero) -->
+<nav id="nav" aria-label="섹션">
+  <a class="brand" href="#hero" aria-label="PaSST"><img class="mk" src="assets/svg/ss-mark-small.svg" alt="" width="57" height="56"><img class="wm" src="assets/svg/lockup-passt.svg" alt="" width="201" height="52"></a>
+  <ul>
+    <li><a class="lk" href="#logo">Logo</a></li><li><a class="lk" href="#type">Typography</a></li><li><a class="lk" href="#form">Form</a></li>
+    <li><a class="lk" href="#color">Color</a></li><li><a class="lk" href="#plugin">Plugin</a></li>
+  </ul>
+</nav>
+<span id="navflap" aria-hidden="true"></span>
+
 <!-- 0 · hero -->
 <section id="hero" aria-label="PaSST">
   <div class="bg"><img src="assets/img/bg-dejavu-blue.png" alt=""></div>
   <div class="fade"></div>
   <p class="tag"><span>a</span><span class="sp"></span><span>word</span><span class="sp"></span><span>from</span><span class="sp"></span><span class="t3">past</span><span class="sp"></span><span class="t4">self.</span></p>
   <img class="logo" src="assets/svg/logo-hero-white.svg" alt="PaSST" width="449" height="96">
-  <p class="about">‘저기..’를 뜻하는 의성어 Psst과 과거를 뜻하는 Past가 결합한 <b>PaSST</b><small>[파씃]</small>은,<br>내가 남긴 기록들을 <span class="peel">떼어가<img src="assets/img/sticker-tteoeoga.png" alt="" width="74" height="35"></span> 담아두었다가<br>다시 관련있어지는 순간, 과거의 나처럼 불쑥 등장해 말을 건네주는 플러그인 서비스 브랜드입니다.</p>
+  <p class="about">‘저기..’를 뜻하는 의성어 Psst과 과거를 뜻하는 Past가 결합한 <b>PaSST</b><small>[파씃]</small>은,<br>내가 남긴 기록들을 <span class="peel">떼어가<img src="assets/img/sticker-tteoeoga.png?v=1209c" alt="" width="919" height="394"></span> 담아두었다가<br>다시 관련있어지는 순간, 과거의 나처럼 불쑥 등장해 말을 건네주는 플러그인 서비스 브랜드입니다.</p>
 </section>
 
 <!-- 1 · logo (design y 698) -->
@@ -360,6 +421,22 @@
   </div>
 </section>
 
+<!-- 4c · plugin: tear → appear, the films -->
+<section id="plugin" aria-label="플러그인">
+  <h2 class="sec">Plugin</h2>
+  <p class="lede">원래 쓰던 앱 화면에서 한 줄을 떼어가면,<br>다시 관련있어지는 순간 과거의 나처럼 불쑥 등장해 말을 건넵니다.</p>
+  <div class="pair">
+    <figure class="reveal">
+      <div class="phone"><video src="assets/video/tear-dejavu-loop.mp4" autoplay muted loop playsinline preload="auto" width="590" height="1278"></video></div>
+      <figcaption><b>Tear</b><span>기록이 종이 띠처럼 떼어져 보관돼요</span></figcaption>
+    </figure>
+    <figure class="reveal">
+      <div class="phone"><video src="assets/video/appear-dejavu-loop.mp4" autoplay muted loop playsinline preload="auto" width="590" height="1278"></video></div>
+      <figcaption><b>Appear</b><span>관련된 순간, 띠가 되어 다시 나타나요</span></figcaption>
+    </figure>
+  </div>
+</section>
+
 <!-- 4c · tone characters -->
 <section id="appear" aria-label="톤별 등장 모션">
   <div id="appear-cards"></div>
@@ -389,10 +466,10 @@
 
 <!-- 6 · photos (design y 6144): the paper tags, shot for real -->
 <section id="photos">
-  <div class="ph reveal" style="left:0;top:calc(84 * var(--u));width:calc(780 * var(--u));height:calc(347 * var(--u))">
+  <div class="ph reveal" style="left:calc(218 * var(--u));top:calc(60 * var(--u));width:calc(546 * var(--u));height:calc(243 * var(--u))">
     <img src="assets/img/photo-tag-fold.jpg" alt="모서리가 접힌 종이 태그" style="left:0;top:-6.93%;width:100%;height:114.15%">
   </div>
-  <div class="ph reveal" style="left:calc(749 * var(--u));top:calc(431 * var(--u));width:calc(809 * var(--u));height:calc(347 * var(--u))">
+  <div class="ph reveal" style="left:calc(742 * var(--u));top:calc(303 * var(--u));width:calc(567 * var(--u));height:calc(243 * var(--u))">
     <img src="assets/img/photo-tag-stack.jpg" alt="겹쳐진 반투명 종이 태그" style="left:-2.35%;top:.04%;width:102.4%;height:100.09%">
   </div>
 </section>
@@ -434,7 +511,9 @@ document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 <script src="js/logo-data.js"></script>
 <script src="js/bg-system-data.js"></script>
 <script src="js/bg-engine.js"></script>
-<script src="js/appear.js"></script>
+<script src="js/appear.js?v=pair2"></script>
 <script src="js/tools.js?v=2"></script>
+<script src="js/digital.js"></script>
+<script src="js/kiosk.js"></script>
 </body>
 </html>
